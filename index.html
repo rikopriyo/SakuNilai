@@ -43,6 +43,7 @@
 
     html {
       scroll-behavior: smooth;
+      scroll-padding-bottom: 110px;
     }
 
     body {
@@ -335,6 +336,8 @@
 
     /* Craft Inputs */
     .craft-input {
+      scroll-margin-top: 16px;
+      scroll-margin-bottom: 120px;
       background-color: #FFFDF5;
       border: 2px solid var(--ink);
       border-radius: 9px 11px 8px 10px;
@@ -361,7 +364,7 @@
     /* Bottom Scrapbook Physical Tabs */
     .scrapbook-nav {
       position: fixed;
-      bottom: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%);
       width: calc(100% - 24px);
@@ -465,7 +468,7 @@
     }
   </style>
 </head>
-<body class="pb-32">
+<body class="pb-44 sm:pb-32">
 
   <!-- Matte Printed Paper Grain -->
   <div class="grain-overlay" aria-hidden="true"></div>
@@ -598,8 +601,8 @@
       <div class="garden-board overflow-hidden">
         <div class="fence-border"></div>
         <div class="p-3.5 sm:p-5 space-y-6">
-          <div class="flex items-center justify-between px-1">
-            <span class="font-chunky font-bold text-lg text-[#FFFDF5] drop-shadow-[1px_2px_0_#2A2520]">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <span class="font-chunky font-bold text-base sm:text-lg text-[#FFFDF5] drop-shadow-[1px_2px_0_#2A2520]">
               Daftar Nilai per Semester
             </span>
             <span class="bg-[#F6D86E] border-2 border-[#2A2520] rounded-md px-2.5 py-0.5 font-chunky text-xs font-bold shadow-[2px_2px_0_#2A2520]">
@@ -715,7 +718,7 @@
         </div>
         <h3 class="font-chunky font-bold text-lg leading-tight">Profil Kekuatan Mapel</h3>
         <p class="text-sm text-[#2A2520]/70 mb-3">8 mata pelajaran dengan rata-rata tertinggi</p>
-        <div class="relative w-full h-64 sm:h-72 flex items-center justify-center">
+        <div class="relative w-full h-72 sm:h-80 flex items-center justify-center">
           <canvas id="radarChart"></canvas>
         </div>
       </div>
@@ -748,31 +751,31 @@
           </svg>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-dashed border-[#2A2520]/30">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 pb-3 border-b-2 border-dashed border-[#2A2520]/30">
           <div>
             <h2 class="font-chunky font-bold text-2xl leading-tight">Ringkasan Raport</h2>
             <p class="text-sm text-[#2A2520]/70">Rekap rata-rata per semester &amp; per mata pelajaran</p>
           </div>
-          <div class="flex flex-wrap gap-2 no-export">
-            <button onclick="copySummary()" class="craft-btn bg-[#F6D86E] px-4 py-2 text-sm">
+          <div class="grid grid-cols-3 sm:flex sm:flex-wrap gap-2 no-export w-full sm:w-auto">
+            <button onclick="copySummary()" class="craft-btn bg-[#F6D86E] px-2 sm:px-4 py-2 text-xs sm:text-sm text-center justify-center">
               Salin Ringkasan
             </button>
-            <button onclick="exportViewPNG('view-summary', 'ringkasan-raport')" class="craft-btn bg-[#C4DD88] px-4 py-2 text-sm">
+            <button onclick="exportViewPNG('view-summary', 'ringkasan-raport')" class="craft-btn bg-[#C4DD88] px-2 sm:px-4 py-2 text-xs sm:text-sm text-center justify-center">
               Unduh PNG
             </button>
-            <button onclick="window.print()" class="craft-btn bg-[#C9C3E8] px-4 py-2 text-sm" title="Cetak atau simpan sebagai PDF">
+            <button onclick="window.print()" class="craft-btn bg-[#C9C3E8] px-2 sm:px-4 py-2 text-xs sm:text-sm text-center justify-center" title="Cetak atau simpan sebagai PDF">
               Cetak / PDF
             </button>
           </div>
         </div>
 
         <div class="overflow-x-auto mb-5">
-          <table class="w-full text-left border-collapse text-base">
+          <table class="w-full text-left border-collapse text-sm sm:text-base">
             <thead>
-              <tr class="border-b-2 border-[#2A2520] font-chunky text-sm uppercase">
+              <tr class="border-b-2 border-[#2A2520] font-chunky text-xs sm:text-sm uppercase">
                 <th class="py-2 pr-2">Semester</th>
-                <th class="py-2 px-2 text-center">Jml Mapel</th>
-                <th class="py-2 pl-2 text-right">Rata-rata</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">Jml Mapel</th>
+                <th class="py-2 pl-2 text-right whitespace-nowrap">Rata-rata</th>
               </tr>
             </thead>
             <tbody id="summary-sem-table"></tbody>
@@ -788,12 +791,12 @@
 
         <h3 class="font-chunky font-bold text-lg mb-2">Rata-rata per Mata Pelajaran</h3>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-base">
+          <table class="w-full text-left border-collapse text-sm sm:text-base">
             <thead>
-              <tr class="border-b-2 border-[#2A2520] font-chunky text-sm uppercase">
+              <tr class="border-b-2 border-[#2A2520] font-chunky text-xs sm:text-sm uppercase">
                 <th class="py-2 pr-2">Mapel</th>
-                <th class="py-2 pl-2 text-right">Rata-rata</th>
-                <th class="py-2 pl-2 text-right">Status KKM</th>
+                <th class="py-2 pl-2 text-right whitespace-nowrap">Rata-rata</th>
+                <th class="py-2 pl-2 text-right whitespace-nowrap">Status KKM</th>
               </tr>
             </thead>
             <tbody id="summary-mapel-table"></tbody>
@@ -1086,8 +1089,8 @@
               <div class="text-sm text-[#2A2520]/60 italic py-2 text-center">Belum ada mapel. Klik "+ Mapel" untuk menambah.</div>
             ` : ''}
             ${sem.subjects.map((sub, mIdx) => `
-              <div class="flex items-center gap-2">
-                <span class="w-5 text-xs font-chunky font-bold text-[#2A2520]/55 text-center">${mIdx + 1}</span>
+              <div class="flex items-center gap-1.5 sm:gap-2">
+                <span class="w-4 sm:w-5 text-xs font-chunky font-bold text-[#2A2520]/55 text-center">${mIdx + 1}</span>
                 <input
                   type="text"
                   value="${escapeHtml(sub.name)}"
@@ -1106,9 +1109,9 @@
                   placeholder="—"
                   aria-label="Nilai ${escapeHtml(sub.name || 'mapel')}"
                   oninput="updateSubScore(${sIdx}, ${mIdx}, this.value, this)"
-                  class="craft-input score-input ${getScoreTone(sub.score)} w-20 text-center font-mono-num font-bold py-1.5"
+                  class="craft-input score-input ${getScoreTone(sub.score)} w-16 sm:w-20 text-center font-mono-num font-bold py-1.5"
                 />
-                <button onclick="removeSubject(${sIdx}, ${mIdx})" aria-label="Hapus mapel" class="w-9 h-9 rounded-lg border-2 border-[#2A2520] bg-[#F2B5A7] hover:bg-[#e89f8f] flex items-center justify-center shrink-0 active:translate-y-0.5">
+                <button onclick="removeSubject(${sIdx}, ${mIdx})" aria-label="Hapus mapel" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border-2 border-[#2A2520] bg-[#F2B5A7] hover:bg-[#e89f8f] flex items-center justify-center shrink-0 active:translate-y-0.5">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
                     <path d="M18 6L6 18M6 6l12 12" stroke="#2A2520" stroke-width="2.5" stroke-linecap="round"/>
                   </svg>
@@ -1485,6 +1488,22 @@
       `).join('');
     }
 
+    function wrapRadarLabel(label) {
+      const words = String(label || '').trim().split(/\s+/);
+      const lines = [];
+      let line = '';
+      words.forEach(word => {
+        if (line && (line + ' ' + word).length > 12) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = line ? line + ' ' + word : word;
+        }
+      });
+      if (line) lines.push(line);
+      return lines.length ? lines : [''];
+    }
+
     function renderCharts(stats) {
       const tCtx = document.getElementById('trendChart').getContext('2d');
       const labels = semesters.map((_, i) => `S${i + 1}`);
@@ -1572,6 +1591,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: { padding: { top: 8, bottom: 8, left: 22, right: 22 } },
           plugins: {
             legend: { display: false },
             tooltip: {
@@ -1590,7 +1610,11 @@
               suggestedMax: 100,
               angleLines: { color: 'rgba(42,37,32,0.18)' },
               grid: { color: 'rgba(42,37,32,0.18)' },
-              pointLabels: { color: '#2A2520', font: { family: 'Fredoka', size: 11.5, weight: 'bold' } },
+              pointLabels: {
+                color: '#2A2520',
+                font: { family: 'Fredoka', size: 11, weight: 'bold' },
+                callback: function (label) { return wrapRadarLabel(label); }
+              },
               ticks: { display: false }
             }
           }
