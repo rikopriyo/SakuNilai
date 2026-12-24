@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SakuNilai — buku catatan nilai raport: input nilai per semester, hitung rata-rata, analisis tren, ekspor PNG/PDF.">
+  <meta name="theme-color" content="#9FC3F2">
+  <title>SakuNilai — Catatan & Analisis Nilai Raport</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=DM+Mono:wght@500&family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --sky-top: #9FC3F2;
+      --sky-bottom: #C2DCF8;
+      --meadow: #B5DF7D;
+      --meadow-dark: #97C25D;
+      --soil: #9E7454;
+      --soil-deep: #855E41;
+      --leather: #B87B44;
+      --paper: #F7F0DC;
+      --paper-warm: #EFE5C9;
+      --paper-edge: #E5D7B5;
+      --ink: #2A2520;
+      --blue-tape: #98B9EA;
+      --yellow-note: #F6D86E;
+      --sage-note: #C4DD88;
+      --lavender-note: #C9C3E8;
+      --peach-note: #F2B5A7;
+      --score-high: #E1EED3;
+      --score-mid: #FBF1C7;
+      --score-low: #F8DFD8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 48%, #CBE4FA 100%);
+      overflow-x: hidden;
+      font-size: 17px;
+      line-height: 1.45;
+    }
+
+    /* Printed matte paper grain overlay (feTurbulence inline SVG) */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.11;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+
+    h1, h2, h3, h4, .font-chunky {
+      font-family: 'Fredoka', sans-serif;
+      letter-spacing: 0.2px;
+    }
+
+    .font-script {
+      font-family: 'Caveat', cursive;
+    }
+
+    .font-mono-num {
+      font-family: 'DM Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* Layered Meadow & Sky Scenery */
+    .scenery-sky {
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      overflow: hidden;
+    }
+
+    .scenery-hill {
+      position: fixed;
+      bottom: 0;
+      left: -8%;
+      right: -8%;
+      height: 220px;
+      background-color: var(--meadow);
+      border-top: 3px solid var(--ink);
+      border-radius: 50% 50% 0 0 / 28% 28% 0 0;
+      z-index: -2;
+      box-shadow: inset 0 12px 0 rgba(255, 255, 255, 0.22);
+      background-image:
+        radial-gradient(var(--meadow-dark) 2px, transparent 2px),
+        radial-gradient(rgba(255,255,255,0.28) 1.5px, transparent 1.5px);
+      background-size: 32px 32px, 48px 48px;
+      background-position: 0 0, 14px 16px;
+    }
+
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(18px); }
+    }
+    .cloud-a { animation: cloudDrift 13s ease-in-out infinite; }
+    .cloud-b { animation: cloudDrift 18s ease-in-out infinite reverse; }
+
+    /* Tactile Pinned Paper Sheet */
+    .paper-sheet {
+      position: relative;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 40%),
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 29px,
+          rgba(42, 37, 32, 0.045) 29px,
+          rgba(42, 37, 32, 0.045) 30px
+        );
+      border: 2.5px solid var(--ink);
+      border-radius: 14px 20px 16px 22px;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.65),
+        inset 0 -3px 0 rgba(42, 37, 32, 0.06),
+        4px 5px 0 var(--ink),
+        0 14px 28px rgba(42, 37, 32, 0.14);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+
+    .paper-tilt-l { transform: rotate(-0.65deg); }
+    .paper-tilt-r { transform: rotate(0.65deg); }
+
+    .paper-sheet.is-interactive:hover,
+    .paper-sheet.is-interactive:focus-within {
+      transform: rotate(0deg) translateY(-2px);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.75),
+        inset 0 -3px 0 rgba(42, 37, 32, 0.06),
+        6px 8px 0 var(--ink),
+        0 18px 32px rgba(42, 37, 32, 0.18);
+    }
+
+    /* Tactile Soil / Cork Garden Board with Wire-Fence Frame */
+    .garden-board {
+      position: relative;
+      background-color: var(--soil);
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(42, 37, 32, 0.06) 0px,
+          rgba(42, 37, 32, 0.06) 1px,
+          transparent 1px,
+          transparent 24px
+        ),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.04) 0px,
+          rgba(255, 255, 255, 0.04) 2px,
+          transparent 2px,
+          transparent 18px
+        ),
+        radial-gradient(rgba(42, 37, 32, 0.14) 1.5px, transparent 1.5px);
+      background-size: 100% 100%, 100% 100%, 20px 20px;
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      box-shadow:
+        inset 0 0 0 8px rgba(133, 94, 65, 0.55),
+        inset 0 4px 10px rgba(0, 0, 0, 0.22),
+        5px 6px 0 var(--ink);
+    }
+
+    /* Wire-mesh diagonal fence top strip */
+    .fence-border {
+      height: 18px;
+      background-image:
+        repeating-linear-gradient(45deg, transparent 0, transparent 7px, #6F777E 7px, #6F777E 9px),
+        repeating-linear-gradient(-45deg, transparent 0, transparent 7px, #586066 7px, #586066 9px);
+      border-top: 2px solid var(--ink);
+      border-bottom: 2px solid var(--ink);
+      background-color: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Stitched Leather Pouch Badge */
+    .leather-pouch {
+      background: linear-gradient(180deg, #C7894E 0%, var(--leather) 100%);
+      border: 2.5px solid var(--ink);
+      border-radius: 12px 12px 18px 18px;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.35),
+        3px 4px 0 var(--ink);
+      position: relative;
+    }
+    .leather-pouch::after {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border: 1.5px dashed rgba(247, 240, 220, 0.72);
+      border-radius: 8px 8px 13px 13px;
+      pointer-events: none;
+    }
+
+    /* Pushpin 3D SVG */
+    .pushpin {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      filter: drop-shadow(2px 3px 0px rgba(42, 37, 32, 0.32));
+      transition: transform 0.2s ease;
+    }
+    .paper-sheet:hover > .pushpin {
+      transform: translateX(-50%) rotate(-8deg) scale(1.05);
+    }
+
+    /* Masking Tape Strip */
+    .masking-tape {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-2deg);
+      width: 66px;
+      height: 18px;
+      background-color: rgba(255, 250, 232, 0.82);
+      border: 1.5px solid rgba(42, 37, 32, 0.42);
+      clip-path: polygon(2% 0%, 97% 3%, 100% 24%, 96% 48%, 100% 76%, 98% 100%, 4% 96%, 0% 72%, 4% 46%, 0% 18%);
+      z-index: 14;
+      pointer-events: none;
+    }
+
+    /* Tactile Cardstock Buttons */
+    .craft-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      border: 2.5px solid var(--ink);
+      border-radius: 11px 14px 10px 13px;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.45),
+        2.5px 3.5px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .craft-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.55),
+        3.5px 4.5px 0 var(--ink);
+    }
+    .craft-btn:active {
+      transform: translate(2px, 3px);
+      box-shadow: 0.5px 0.5px 0 var(--ink);
+    }
+
+    /* Torn-Paper Primary Button ("Lihat Analisis") */
+    .torn-cta-wrap {
+      position: relative;
+      display: inline-block;
+      filter: drop-shadow(3px 4px 0 var(--ink));
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .torn-cta-wrap:hover {
+      transform: translate(-1px, -2px) rotate(-0.6deg);
+      filter: drop-shadow(4px 6px 0 var(--ink));
+    }
+    .torn-cta-wrap:active {
+      transform: translate(2px, 3px);
+      filter: drop-shadow(1px 1px 0 var(--ink));
+    }
+    .torn-cta {
+      position: relative;
+      background-color: var(--blue-tape);
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      padding: 13px 38px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: 0.4px;
+      clip-path: polygon(
+        0% 6%, 4% 0%, 11% 4%, 19% 0%, 28% 3%, 39% 0%, 51% 4%, 63% 0%, 75% 3%, 87% 0%, 96% 4%, 100% 2%,
+        98% 24%, 100% 48%, 97% 72%, 100% 94%,
+        95% 100%, 84% 96%, 72% 100%, 59% 96%, 45% 100%, 31% 96%, 18% 100%, 6% 96%, 0% 98%,
+        2% 73%, 0% 49%, 3% 26%
+      );
+      cursor: pointer;
+    }
+    .torn-cta::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.32) 0%, transparent 55%);
+      pointer-events: none;
+    }
+
+    /* Chained Hanging Tag */
+    .chain-line {
+      height: 8px;
+      border-top: 2.5px dotted var(--ink);
+      border-bottom: 2.5px dotted var(--ink);
+      opacity: 0.55;
+    }
+    .hang-tag {
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      box-shadow:
+        inset 0 2px 0 rgba(255,255,255,0.5),
+        2px 2.5px 0 var(--ink);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Craft Inputs */
+    .craft-input {
+      background-color: #FFFDF5;
+      border: 2px solid var(--ink);
+      border-radius: 9px 11px 8px 10px;
+      padding: 6px 10px;
+      font-family: 'Patrick Hand', cursive;
+      font-size: 17px;
+      color: var(--ink);
+      outline: none;
+      box-shadow: inset 1px 2px 0 rgba(42, 37, 32, 0.08);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .craft-input:focus {
+      background-color: #FFFFFF;
+      box-shadow: 0 0 0 2px var(--blue-tape), inset 1px 2px 0 rgba(42, 37, 32, 0.05);
+    }
+
+    .score-input {
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+    .score-input.score-high { background-color: var(--score-high); }
+    .score-input.score-mid { background-color: var(--score-mid); }
+    .score-input.score-low { background-color: var(--score-low); }
+
+    /* Bottom Scrapbook Physical Tabs */
+    .scrapbook-nav {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 500px;
+      z-index: 60;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    .scrap-tab {
+      flex: 1;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px 16px 10px 10px;
+      box-shadow:
+        inset 0 2px 0 rgba(255,255,255,0.5),
+        2.5px 3.5px 0 var(--ink);
+      padding: 8px 6px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+    }
+    .scrap-tab.active {
+      transform: translateY(-6px);
+      box-shadow:
+        inset 0 2px 0 rgba(255,255,255,0.65),
+        3px 6px 0 var(--ink);
+    }
+
+    /* Animations */
+    @keyframes paperFlipIn {
+      0% {
+        opacity: 0;
+        transform: translateY(16px) rotate(-1.3deg) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) rotate(0deg) scale(1);
+      }
+    }
+    .paper-flip {
+      animation: paperFlipIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes popLock {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.1) rotate(-1.2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .pop-lock {
+      display: inline-block;
+      animation: popLock 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes noteSlide {
+      0% { opacity: 0; transform: translateY(10px) rotate(-0.8deg); }
+      100% { opacity: 1; transform: translateY(0) rotate(0deg); }
+    }
+    .note-slide {
+      opacity: 0;
+      animation: noteSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-110px);
+      z-index: 120;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] { -moz-appearance: textfield; }
+
+    @media print {
+      html, body {
+        background: #fff !important;
+        padding-bottom: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .scenery-sky, .scenery-hill, .grain-overlay, .scrapbook-nav, #toast,
+      .torn-cta-wrap, .pushpin, .masking-tape, .no-export { display: none !important; }
+      .paper-sheet, .garden-board { box-shadow: none !important; transform: none !important; break-inside: avoid; }
+      main { max-width: 100% !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="pb-32">
+
+  <!-- Matte Printed Paper Grain -->
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Layered Sky & Clouds -->
+  <div class="scenery-sky" aria-hidden="true">
+    <svg class="cloud-a absolute top-6 left-4 w-36 sm:w-48 opacity-95" viewBox="0 0 180 75" fill="none">
+      <path d="M35 58 C15 58 10 38 28 32 C30 14 55 9 72 21 C88 5 122 9 130 29 C152 27 168 41 158 56 C154 58 148 58 140 58 Z" fill="#FFFDF8" stroke="#2A2520" stroke-width="2.3" stroke-linejoin="round"/>
+    </svg>
+    <svg class="cloud-b absolute top-14 right-4 w-32 sm:w-44 opacity-95" viewBox="0 0 160 65" fill="none">
+      <path d="M30 52 C12 52 10 34 25 28 C28 14 52 10 66 20 C82 8 112 12 118 28 C138 26 150 38 142 52 Z" fill="#FFFDF8" stroke="#2A2520" stroke-width="2.3" stroke-linejoin="round"/>
+    </svg>
+    <!-- Hand-drawn little sun -->
+    <svg class="absolute top-6 right-1/4 w-14 h-14 hidden sm:block" viewBox="0 0 72 72" fill="none">
+      <circle cx="36" cy="36" r="17" fill="#F6D86E" stroke="#2A2520" stroke-width="2.3"/>
+      <path d="M36 7V13M36 59V65M7 36H13M59 36H65M15 15L20 20M52 52L57 57M57 15L52 20M20 52L15 57" stroke="#2A2520" stroke-width="2.3" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <!-- Curved Meadow Hill & Flowers -->
+  <div class="scenery-hill" aria-hidden="true">
+    <div class="max-w-5xl mx-auto relative h-full">
+      <svg class="absolute top-3 left-5 w-12 h-14" viewBox="0 0 44 52" fill="none">
+        <path d="M22 50V22" stroke="#2A2520" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="22" cy="8" r="5" fill="#FFFDF8" stroke="#2A2520" stroke-width="2"/>
+        <circle cx="30" cy="16" r="5" fill="#FFFDF8" stroke="#2A2520" stroke-width="2"/>
+        <circle cx="22" cy="24" r="5" fill="#FFFDF8" stroke="#2A2520" stroke-width="2"/>
+        <circle cx="14" cy="16" r="5" fill="#FFFDF8" stroke="#2A2520" stroke-width="2"/>
+        <circle cx="22" cy="16" r="4.8" fill="#F6D86E" stroke="#2A2520" stroke-width="2"/>
+      </svg>
+      <svg class="absolute top-6 right-8 w-11 h-12" viewBox="0 0 44 52" fill="none">
+        <path d="M22 50V22" stroke="#2A2520" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="22" cy="9" r="4.5" fill="#F2B5A7" stroke="#2A2520" stroke-width="2"/>
+        <circle cx="29" cy="16" r="4.5" fill="#F2B5A7" stroke="#2A2520" stroke-width="2"/>
+        <circle cx="22" cy="23" r="4.5" fill="#F2B5A7" stroke="#2A2520" stroke-width="2"/>
+        <circle cx="15" cy="16" r="4.5" fill="#F2B5A7" stroke="#2A2520" stroke-width="2"/>
+        <circle cx="22" cy="16" r="4.2" fill="#F6D86E" stroke="#2A2520" stroke-width="2"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="paper-sheet px-5 py-2.5 bg-[#F6D86E]">
+    <span id="toast-msg" class="font-chunky font-semibold text-base">Disalin.</span>
+  </div>
+
+  <!-- Main Scrapbook Column -->
+  <main class="max-w-2xl mx-auto px-4 pt-5 sm:pt-7">
+
+    <!-- Top Header: Brand + Stitched Leather Grand Average Pouch -->
+    <header class="flex items-center justify-between gap-3 mb-3">
+      <div>
+        <div class="inline-flex items-center gap-2 bg-[#F7F0DC] border-2 border-[#2A2520] px-3 py-0.5 rounded-full shadow-[2px_2px_0_#2A2520] mb-1">
+          <span class="font-script text-lg font-bold leading-none">buku catatan nilai</span>
+        </div>
+        <h1 class="font-chunky text-3xl sm:text-4xl font-bold leading-none text-[#2A2520] drop-shadow-[1px_2px_0_rgba(255,255,255,0.7)]">
+          SakuNilai
+        </h1>
+      </div>
+
+      <div class="leather-pouch px-4 py-2 text-center min-w-[118px] transform rotate-1">
+        <div class="text-[10px] font-chunky font-bold uppercase tracking-wider text-[#F7F0DC]/95 leading-none">
+          Rata-rata
+        </div>
+        <div id="header-grand-avg" class="font-mono-num font-bold text-2xl sm:text-3xl text-[#FFFDF5] leading-tight drop-shadow-[1px_2px_0_#2A2520]">
+          85.36
+        </div>
+      </div>
+    </header>
+
+    <!-- Chained Hanging Tags Strip -->
+    <div class="flex items-center gap-2 mb-6 px-1">
+      <div class="chain-line flex-1"></div>
+      <div class="hang-tag bg-[#F6D86E] transform -rotate-2">
+        <span id="hdr-sem-count">5</span> Semester
+      </div>
+      <div class="chain-line w-4 sm:w-6"></div>
+      <div class="hang-tag bg-[#C4DD88] transform rotate-1">
+        <span id="hdr-mapel-count">0</span> Nilai Terisi
+      </div>
+      <div class="chain-line flex-1"></div>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 1: INPUT NILAI                                   -->
+    <!-- ===================================================== -->
+    <section id="view-input" class="space-y-6">
+
+      <!-- Toolbar Buttons -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="addSemester(false)" class="craft-btn bg-[#C4DD88] px-3.5 py-2 text-sm sm:text-base">
+              + Tambah Semester
+            </button>
+            <button onclick="addSemester(true)" class="craft-btn bg-[#C9C3E8] px-3.5 py-2 text-sm sm:text-base">
+              + Salin Mapel Terakhir
+            </button>
+            <button onclick="autoFillEmpty()" class="craft-btn bg-[#F6D86E] px-3.5 py-2 text-sm sm:text-base">
+              Auto-fill Contoh
+            </button>
+          </div>
+          <button onclick="resetToDefault()" class="font-chunky text-sm font-semibold underline text-[#2A2520]/80 hover:text-[#2A2520] px-1">
+            Reset Data
+          </button>
+        </div>
+
+        <!-- Pengaturan umum: KKM bebas diubah + cadangan data -->
+        <div class="paper-sheet p-3.5 pt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <label class="inline-flex items-center gap-2 font-chunky font-bold text-sm">
+            <span>KKM</span>
+            <input
+              id="kkm-input"
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              value="75"
+              inputmode="decimal"
+              oninput="updateKkm(this.value)"
+              aria-label="Nilai KKM"
+              class="craft-input w-20 text-center font-mono-num font-bold py-1"
+            />
+          </label>
+          <span class="text-xs text-[#2A2520]/70 flex-1 min-w-[140px]">Warna nilai &amp; status tuntas mengikuti KKM ini. Mapel bebas diubah tiap semester.</span>
+        </div>
+      </div>
+
+      <!-- Garden Soil/Cork Board Holding Semester Sheets -->
+      <div class="garden-board overflow-hidden">
+        <div class="fence-border"></div>
+        <div class="p-3.5 sm:p-5 space-y-6">
+          <div class="flex items-center justify-between px-1">
+            <span class="font-chunky font-bold text-lg text-[#FFFDF5] drop-shadow-[1px_2px_0_#2A2520]">
+              Daftar Nilai per Semester
+            </span>
+            <span class="bg-[#F6D86E] border-2 border-[#2A2520] rounded-md px-2.5 py-0.5 font-chunky text-xs font-bold shadow-[2px_2px_0_#2A2520]">
+              Auto-simpan
+            </span>
+          </div>
+
+          <!-- Dynamic Semester Cards -->
+          <div id="semesters-container" class="space-y-6"></div>
+        </div>
+      </div>
+
+      <!-- Torn-Paper Primary CTA -->
+      <div class="pt-3 pb-2 text-center">
+        <div class="torn-cta-wrap">
+          <button onclick="switchTab('analysis')" class="torn-cta">
+            Lihat Analisis &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 2: ANALISIS                                      -->
+    <!-- ===================================================== -->
+    <section id="view-analysis" class="hidden space-y-6">
+
+      <!-- Tombol ekspor hasil analisis -->
+      <div class="flex flex-wrap items-center justify-end gap-2 no-export">
+        <button onclick="exportViewPNG('view-analysis', 'analisis-nilai')" class="craft-btn bg-[#C4DD88] px-3.5 py-2 text-sm">
+          Unduh PNG
+        </button>
+        <button onclick="window.print()" class="craft-btn bg-[#C9C3E8] px-3.5 py-2 text-sm">
+          Cetak / PDF
+        </button>
+      </div>
+
+      <!-- Pinned Hero Paper Card (Grand Average with Text Scramble) -->
+      <div class="paper-sheet paper-tilt-l p-6 pt-8 text-center">
+        <div class="pushpin">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="11" r="8.2" fill="#C9C3E8" stroke="#2A2520" stroke-width="2.2"/>
+            <circle cx="11.5" cy="8.5" r="2.2" fill="#FFFFFF" opacity="0.8"/>
+            <path d="M14 19V26" stroke="#2A2520" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="font-script text-xl font-bold text-[#2A2520]/80 leading-none mb-1">
+          rata-rata keseluruhan raport
+        </div>
+        <div id="report-grand-avg" class="font-mono-num font-bold text-6xl sm:text-7xl leading-none text-[#2A2520] tracking-tight my-1">
+          85.36
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-2">
+          <span id="report-rate" class="font-mono-num bg-[#C4DD88] border-2 border-[#2A2520] rounded-lg px-2.5 py-0.5 font-bold text-sm shadow-[2px_2px_0_#2A2520]">
+            +0.88/sem
+          </span>
+          <span id="report-subtitle" class="text-base text-[#2A2520]/80">
+            5 semester &middot; konsistensi 96.4%
+          </span>
+        </div>
+      </div>
+
+      <!-- 4 Mini Metric Stickers on Garden Board -->
+      <div class="garden-board overflow-hidden">
+        <div class="fence-border"></div>
+        <div class="p-3.5 sm:p-4 grid grid-cols-2 gap-3 sm:gap-4">
+          <div class="paper-sheet is-interactive p-3.5 paper-tilt-r text-center">
+            <div class="masking-tape" style="width:46px; height:14px;"></div>
+            <div class="text-xs font-chunky font-bold uppercase text-[#2A2520]/65">Konsistensi</div>
+            <div id="stat-consistency" class="font-mono-num font-bold text-2xl sm:text-3xl text-[#2F5D8A]">96.4%</div>
+            <div class="text-xs text-[#2A2520]/70">dari simpangan baku</div>
+          </div>
+
+          <div class="paper-sheet is-interactive p-3.5 paper-tilt-l text-center">
+            <div class="masking-tape" style="width:46px; height:14px; transform: translateX(-50%) rotate(3deg);"></div>
+            <div class="text-xs font-chunky font-bold uppercase text-[#2A2520]/65">Selisih Tren</div>
+            <div id="stat-momentum" class="font-mono-num font-bold text-2xl sm:text-3xl text-[#3F6F21]">+3.52</div>
+            <div class="text-xs text-[#2A2520]/70">akhir dikurangi awal</div>
+          </div>
+
+          <div class="paper-sheet is-interactive p-3.5 paper-tilt-l text-center">
+            <div class="text-xs font-chunky font-bold uppercase text-[#2A2520]/65">Mapel Tertinggi</div>
+            <div id="stat-best-score" class="font-mono-num font-bold text-2xl sm:text-3xl text-[#5F4B9A]">92.0</div>
+            <div id="stat-best-name" class="text-sm font-bold text-[#2A2520] truncate">PKWU</div>
+          </div>
+
+          <div class="paper-sheet is-interactive p-3.5 paper-tilt-r text-center">
+            <div class="text-xs font-chunky font-bold uppercase text-[#2A2520]/65">Mapel Terendah</div>
+            <div id="stat-worst-score" class="font-mono-num font-bold text-2xl sm:text-3xl text-[#B55420]">80.2</div>
+            <div id="stat-worst-name" class="text-sm font-bold text-[#2A2520] truncate">PPKn</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Line Chart Card -->
+      <div class="paper-sheet p-4 sm:p-5 pt-7">
+        <div class="masking-tape"></div>
+        <h3 class="font-chunky font-bold text-lg leading-tight">Grafik Tren per Semester</h3>
+        <p class="text-sm text-[#2A2520]/70 mb-3">Perubahan rata-rata dari semester awal hingga akhir</p>
+        <div class="relative w-full h-56 sm:h-64">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Radar Chart Card -->
+      <div class="paper-sheet p-4 sm:p-5 pt-7 paper-tilt-r">
+        <div class="pushpin">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="11" r="8" fill="#F6D86E" stroke="#2A2520" stroke-width="2.2"/>
+            <path d="M14 19V26" stroke="#2A2520" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 class="font-chunky font-bold text-lg leading-tight">Profil Kekuatan Mapel</h3>
+        <p class="text-sm text-[#2A2520]/70 mb-3">8 mata pelajaran dengan rata-rata tertinggi</p>
+        <div class="relative w-full h-64 sm:h-72 flex items-center justify-center">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Catatan Singkat -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="font-chunky font-bold text-xl">Catatan Singkat</h3>
+          <span id="insight-count" class="hang-tag bg-[#F6D86E]">4 catatan</span>
+        </div>
+        <div id="insights-container" class="space-y-3"></div>
+      </div>
+
+      <div class="pt-2 text-center no-export">
+        <button onclick="switchTab('input')" class="craft-btn bg-[#F7F0DC] px-6 py-2.5 text-base">
+          &larr; Kembali ke Input Nilai
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 3: RINGKASAN                                     -->
+    <!-- ===================================================== -->
+    <section id="view-summary" class="hidden space-y-6">
+      <div class="paper-sheet p-5 sm:p-6 pt-8">
+        <div class="pushpin">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="11" r="8" fill="#F2B5A7" stroke="#2A2520" stroke-width="2.2"/>
+            <path d="M14 19V26" stroke="#2A2520" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-dashed border-[#2A2520]/30">
+          <div>
+            <h2 class="font-chunky font-bold text-2xl leading-tight">Ringkasan Raport</h2>
+            <p class="text-sm text-[#2A2520]/70">Rekap rata-rata per semester &amp; per mata pelajaran</p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-export">
+            <button onclick="copySummary()" class="craft-btn bg-[#F6D86E] px-4 py-2 text-sm">
+              Salin Ringkasan
+            </button>
+            <button onclick="exportViewPNG('view-summary', 'ringkasan-raport')" class="craft-btn bg-[#C4DD88] px-4 py-2 text-sm">
+              Unduh PNG
+            </button>
+            <button onclick="window.print()" class="craft-btn bg-[#C9C3E8] px-4 py-2 text-sm" title="Cetak atau simpan sebagai PDF">
+              Cetak / PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto mb-5">
+          <table class="w-full text-left border-collapse text-base">
+            <thead>
+              <tr class="border-b-2 border-[#2A2520] font-chunky text-sm uppercase">
+                <th class="py-2 pr-2">Semester</th>
+                <th class="py-2 px-2 text-center">Jml Mapel</th>
+                <th class="py-2 pl-2 text-right">Rata-rata</th>
+              </tr>
+            </thead>
+            <tbody id="summary-sem-table"></tbody>
+            <tfoot>
+              <tr class="border-t-2 border-[#2A2520] font-chunky font-bold bg-[#EFE5C9]/70">
+                <td class="py-2.5 px-2">Grand Average</td>
+                <td id="summary-total-mapel" class="py-2.5 px-2 text-center">0</td>
+                <td id="summary-grand-cell" class="py-2.5 px-2 text-right">0.00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <h3 class="font-chunky font-bold text-lg mb-2">Rata-rata per Mata Pelajaran</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-base">
+            <thead>
+              <tr class="border-b-2 border-[#2A2520] font-chunky text-sm uppercase">
+                <th class="py-2 pr-2">Mapel</th>
+                <th class="py-2 pl-2 text-right">Rata-rata</th>
+                <th class="py-2 pl-2 text-right">Status KKM</th>
+              </tr>
+            </thead>
+            <tbody id="summary-mapel-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Scrapbook Tabs -->
+  <nav class="scrapbook-nav" aria-label="Navigasi">
+    <button id="tab-input" onclick="switchTab('input')" class="scrap-tab active bg-[#F6D86E]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+        <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" stroke="#2A2520" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Input</span>
+    </button>
+    <button id="tab-analysis" onclick="switchTab('analysis')" class="scrap-tab bg-[#C4DD88]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+        <path d="M3 3v18h18M7 14l4-4 4 3 5-6" stroke="#2A2520" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Analisis</span>
+    </button>
+    <button id="tab-summary" onclick="switchTab('summary')" class="scrap-tab bg-[#C9C3E8]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+        <rect x="4" y="3" width="16" height="18" rx="2.5" stroke="#2A2520" stroke-width="2.2"/>
+        <path d="M8 8h8M8 12h8M8 16h5" stroke="#2A2520" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <span>Ringkasan</span>
+    </button>
+  </nav>
+
+  <script>
+    // Data awal sengaja kosong & netral: mapel disesuaikan sendiri oleh pengguna
+    // karena tiap sekolah / jurusan / daerah bisa berbeda.
+    const DEFAULT_DATA = [
+      {
+        id: 1,
+        name: "Semester 1",
+        subjects: [
+          { name: "", score: "" }
+        ]
+      }
+    ];
+
+    const DEFAULT_CONFIG = { kkm: 75 };
+
+    let semesters = [];
+    let config = { ...DEFAULT_CONFIG };
+    let trendChartInstance = null;
+    let radarChartInstance = null;
+    let scrambleTimers = [];
+
+    const STORAGE_KEY = 'pintarhitung_scrapbook_v3';
+    const CONFIG_KEY = 'sakunilai_config_v1';
+
+    function clampKkm(value) {
+      const n = parseFloat(String(value).replace(',', '.'));
+      if (!Number.isFinite(n)) return DEFAULT_CONFIG.kkm;
+      return Math.max(0, Math.min(100, n));
+    }
+
+    function parseScore(value) {
+      if (value === '' || value === null || typeof value === 'undefined') return null;
+      const n = parseFloat(String(value).replace(',', '.'));
+      if (!Number.isFinite(n)) return null;
+      return Math.max(0, Math.min(100, n));
+    }
+
+    function normalizeSemesters(list) {
+      if (!Array.isArray(list)) return null;
+      const clean = list
+        .filter(s => s && typeof s === 'object')
+        .map((s, i) => ({
+          id: s.id || Date.now() + i,
+          name: String(s.name || `Semester ${i + 1}`),
+          subjects: Array.isArray(s.subjects)
+            ? s.subjects.filter(sub => sub && typeof sub === 'object').map(sub => {
+                const score = parseScore(sub.score);
+                return {
+                  name: String(sub.name || ''),
+                  score: score === null ? '' : score
+                };
+              })
+            : []
+        }));
+      return clean.length ? clean : null;
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed) ? parsed : (parsed && parsed.semesters);
+          const clean = normalizeSemesters(list);
+          if (clean) {
+            semesters = clean;
+            if (parsed && parsed.config) config.kkm = clampKkm(parsed.config.kkm);
+            return;
+          }
+        }
+      } catch (e) {}
+      semesters = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.kkm !== 'undefined') config.kkm = clampKkm(parsed.kkm);
+        }
+      } catch (e) {}
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ semesters, config }));
+      } catch (e) {}
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+      } catch (e) {}
+    }
+
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = text;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function calculateStats() {
+      let semAverages = [];
+      let subjectMap = {};
+      let totalRows = 0;
+      let filledRows = 0;
+      let tuntas = 0;
+      const kkm = config.kkm;
+
+      semesters.forEach((sem) => {
+        let sum = 0;
+        let count = 0;
+        (sem.subjects || []).forEach((sub) => {
+          totalRows++;
+          const num = parseScore(sub.score);
+          if (num !== null) {
+            sum += num;
+            count++;
+            filledRows++;
+            if (num >= kkm) tuntas++;
+            const key = (sub.name || '').trim().toUpperCase();
+            if (key) {
+              if (!subjectMap[key]) subjectMap[key] = { name: sub.name.trim(), sum: 0, count: 0 };
+              subjectMap[key].sum += num;
+              subjectMap[key].count++;
+            }
+          }
+        });
+        semAverages.push(count > 0 ? sum / count : null);
+      });
+
+      const validAvgs = semAverages.filter(v => v !== null);
+      const grandAvg = validAvgs.length ? validAvgs.reduce((a, b) => a + b, 0) / validAvgs.length : 0;
+
+      let consistency = 100;
+      if (validAvgs.length > 1) {
+        const mean = validAvgs.reduce((a, b) => a + b, 0) / validAvgs.length;
+        const variance = validAvgs.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / validAvgs.length;
+        consistency = Math.max(0, Math.min(100, 100 - Math.sqrt(variance) * 2.1));
+      }
+
+      const momentum = validAvgs.length > 1 ? validAvgs[validAvgs.length - 1] - validAvgs[0] : 0;
+      const ratePerSem = validAvgs.length > 1 ? momentum / (validAvgs.length - 1) : 0;
+
+      const subjectStats = Object.values(subjectMap)
+        .map(s => ({ name: s.name, avg: s.sum / s.count, count: s.count }))
+        .sort((a, b) => b.avg - a.avg);
+
+      return {
+        semCount: semesters.length,
+        totalRows,
+        filledRows,
+        tuntas,
+        kkm,
+        grandAvg,
+        semAverages,
+        validSemCount: validAvgs.length,
+        consistency,
+        momentum,
+        ratePerSem,
+        subjectStats,
+        best: subjectStats[0] || { name: '-', avg: 0 },
+        worst: subjectStats[subjectStats.length - 1] || { name: '-', avg: 0 }
+      };
+    }
+
+    function fmtNum(n, d = 1) {
+      return Number.isInteger(n) ? String(n) : n.toFixed(d);
+    }
+
+    function getScoreTone(score) {
+      const n = parseScore(score);
+      if (n === null) return '';
+      const kkm = config.kkm;
+      if (n >= Math.min(100, kkm + 10)) return 'score-high';
+      if (n >= kkm) return 'score-mid';
+      return 'score-low';
+    }
+
+    function pulseEl(el) {
+      if (!el) return;
+      el.classList.remove('pop-lock');
+      void el.offsetWidth;
+      el.classList.add('pop-lock');
+    }
+
+    function renderSemesters() {
+      const container = document.getElementById('semesters-container');
+      const stats = calculateStats();
+      container.innerHTML = '';
+
+      semesters.forEach((sem, sIdx) => {
+        const avg = stats.semAverages[sIdx];
+        const prev = sIdx > 0 ? stats.semAverages[sIdx - 1] : null;
+        const diff = (avg !== null && prev !== null) ? avg - prev : null;
+
+        const tiltClass = sIdx % 2 === 0 ? 'paper-tilt-l' : 'paper-tilt-r';
+        const pinColor = sIdx % 3 === 0 ? '#C9C3E8' : (sIdx % 3 === 1 ? '#F6D86E' : '#F2B5A7');
+
+        const diffTag = diff !== null
+          ? `<span class="text-xs font-chunky font-bold px-2 py-0.5 rounded-full border-2 border-[#2A2520] ${diff >= 0 ? 'bg-[#C4DD88]' : 'bg-[#F2B5A7]'}">${diff >= 0 ? '+' : ''}${diff.toFixed(2)}</span>`
+          : (avg === null && sIdx > 0
+              ? `<span class="text-[11px] text-[#2A2520]/50">belum ada nilai</span>`
+              : '');
+
+        const copyButtons = sIdx > 0
+          ? `<div class="flex flex-wrap gap-1.5">
+               <button onclick="duplicatePrev(${sIdx}, false)" class="craft-btn bg-[#C9C3E8] px-2.5 py-1 text-xs">Salin Mapel S${sIdx}</button>
+               <button onclick="duplicatePrev(${sIdx}, true)" class="craft-btn bg-[#F6D86E] px-2.5 py-1 text-xs">Salin + Nilai</button>
+             </div>`
+          : '';
+
+        const card = document.createElement('div');
+        card.className = `paper-sheet is-interactive ${tiltClass} p-4 pt-6`;
+        card.innerHTML = `
+          <div class="pushpin">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+              <circle cx="14" cy="11" r="8" fill="${pinColor}" stroke="#2A2520" stroke-width="2.2"/>
+              <path d="M14 19V26" stroke="#2A2520" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b-2 border-dashed border-[#2A2520]/25">
+            <div class="flex items-center gap-2.5 flex-1 min-w-[170px]">
+              <div class="w-9 h-9 rounded-xl bg-[#98B9EA] border-2 border-[#2A2520] flex items-center justify-center font-chunky font-bold shadow-[2px_2px_0_#2A2520] shrink-0">
+                S${sIdx + 1}
+              </div>
+              <div class="flex-1 min-w-0">
+                <input
+                  type="text"
+                  value="${escapeHtml(sem.name)}"
+                  oninput="updateSemName(${sIdx}, this.value)"
+                  class="font-chunky font-bold text-lg bg-transparent border-b-2 border-transparent focus:border-[#2A2520] focus:outline-none w-full max-w-[200px]"
+                />
+                <div class="mt-0.5">${diffTag}</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-chunky font-bold uppercase text-[#2A2520]/60">Rata-rata</div>
+              <div class="font-mono-num font-bold text-2xl leading-none" id="sem-avg-${sIdx}">${avg === null ? '—' : avg.toFixed(2)}</div>
+            </div>
+          </div>
+
+          <div class="space-y-2 mb-3">
+            ${sem.subjects.length === 0 ? `
+              <div class="text-sm text-[#2A2520]/60 italic py-2 text-center">Belum ada mapel. Klik "+ Mapel" untuk menambah.</div>
+            ` : ''}
+            ${sem.subjects.map((sub, mIdx) => `
+              <div class="flex items-center gap-2">
+                <span class="w-5 text-xs font-chunky font-bold text-[#2A2520]/55 text-center">${mIdx + 1}</span>
+                <input
+                  type="text"
+                  value="${escapeHtml(sub.name)}"
+                  placeholder="Nama Mapel"
+                  aria-label="Nama mapel baris ${mIdx + 1}"
+                  oninput="updateSubName(${sIdx}, ${mIdx}, this.value)"
+                  class="craft-input flex-1 min-w-0 py-1.5"
+                />
+                <input
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value="${sub.score === '' || sub.score === null ? '' : sub.score}"
+                  placeholder="—"
+                  aria-label="Nilai ${escapeHtml(sub.name || 'mapel')}"
+                  oninput="updateSubScore(${sIdx}, ${mIdx}, this.value, this)"
+                  class="craft-input score-input ${getScoreTone(sub.score)} w-20 text-center font-mono-num font-bold py-1.5"
+                />
+                <button onclick="removeSubject(${sIdx}, ${mIdx})" aria-label="Hapus mapel" class="w-9 h-9 rounded-lg border-2 border-[#2A2520] bg-[#F2B5A7] hover:bg-[#e89f8f] flex items-center justify-center shrink-0 active:translate-y-0.5">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+                    <path d="M18 6L6 18M6 6l12 12" stroke="#2A2520" stroke-width="2.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t-2 border-dashed border-[#2A2520]/25">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="addSubject(${sIdx})" class="craft-btn bg-[#C4DD88] px-3 py-1.5 text-sm">
+                + Mapel
+              </button>
+              ${copyButtons}
+            </div>
+            <button onclick="removeSemester(${sIdx})" class="text-xs font-chunky font-bold text-[#855E41] hover:text-[#2A2520] underline px-1">
+              Hapus Semester
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      syncHeaderAndTables(stats);
+    }
+
+    function updateSemName(sIdx, val) {
+      semesters[sIdx].name = val;
+      saveData();
+      syncHeaderAndTables(calculateStats());
+    }
+
+    function updateSubName(sIdx, mIdx, val) {
+      semesters[sIdx].subjects[mIdx].name = val;
+      saveData();
+      syncHeaderAndTables(calculateStats());
+    }
+
+    function updateSubScore(sIdx, mIdx, val, inputEl) {
+      const cleanVal = String(val).trim();
+      if (cleanVal === '') {
+        semesters[sIdx].subjects[mIdx].score = '';
+      } else {
+        const num = parseScore(cleanVal);
+        semesters[sIdx].subjects[mIdx].score = num === null ? '' : num;
+      }
+      if (inputEl) {
+        inputEl.classList.remove('score-high', 'score-mid', 'score-low');
+        const tone = getScoreTone(semesters[sIdx].subjects[mIdx].score);
+        if (tone) inputEl.classList.add(tone);
+      }
+      saveData();
+      const stats = calculateStats();
+      const avgEl = document.getElementById(`sem-avg-${sIdx}`);
+      if (avgEl) {
+        const avg = stats.semAverages[sIdx];
+        avgEl.textContent = avg === null ? '—' : avg.toFixed(2);
+        pulseEl(avgEl);
+      }
+      syncHeaderAndTables(stats);
+      pulseEl(document.getElementById('header-grand-avg'));
+    }
+
+    function autoFillEmpty() {
+      let filled = 0;
+      const sampleMap = [
+        'PAI', 'PPKn', 'B. Indonesia', 'MTK', 'Sejarah',
+        'B. Inggris', 'PJOK', 'Seni Budaya', 'Informatika', 'PKWU', 'Kejuruan'
+      ];
+      semesters.forEach((sem, sIdx) => {
+        if (!sem.subjects.length) {
+          sem.subjects = sampleMap.map((name, i) => ({
+            name,
+            score: Math.min(98, 80 + sIdx * 2 + (i % 5))
+          }));
+          filled += sem.subjects.length;
+        } else {
+          sem.subjects.forEach((sub, mIdx) => {
+            if (!sub.name || !sub.name.trim()) {
+              sub.name = sampleMap[mIdx % sampleMap.length];
+              filled++;
+            }
+            if (sub.score === '' || sub.score === null || typeof sub.score === 'undefined') {
+              sub.score = Math.min(98, 80 + sIdx * 2 + ((mIdx * 3) % 7));
+              filled++;
+            }
+          });
+        }
+      });
+      saveData();
+      renderSemesters();
+      showToast(filled > 0 ? `${filled} kolom kosong diisi otomatis.` : 'Semua kolom sudah terisi.');
+    }
+
+    function addSubject(sIdx) {
+      semesters[sIdx].subjects.push({ name: '', score: '' });
+      saveData();
+      renderSemesters();
+      showToast('Baris mapel ditambah.');
+    }
+
+    function removeSubject(sIdx, mIdx) {
+      const sub = semesters[sIdx].subjects[mIdx];
+      const label = sub && sub.name && sub.name.trim() ? `"${sub.name.trim()}"` : 'baris ini';
+      if (!confirm(`Hapus mapel ${label}?`)) return;
+      semesters[sIdx].subjects.splice(mIdx, 1);
+      saveData();
+      renderSemesters();
+      showToast('Mapel dihapus.');
+    }
+
+    function duplicatePrev(sIdx, withScores) {
+      if (sIdx <= 0) return;
+      const prev = semesters[sIdx - 1].subjects || [];
+      if (!prev.length) {
+        showToast('Semester sebelumnya belum punya mapel.');
+        return;
+      }
+      semesters[sIdx].subjects = prev.map(s => ({
+        name: s.name,
+        score: withScores ? s.score : ''
+      }));
+      saveData();
+      renderSemesters();
+      showToast(withScores ? `Mapel & nilai disalin dari S${sIdx}.` : `Nama mapel disalin dari S${sIdx}.`);
+    }
+
+    function addSemester(copyLast) {
+      const next = semesters.length + 1;
+      const last = semesters[semesters.length - 1];
+      const canCopy = copyLast && last && last.subjects && last.subjects.length;
+      const subjects = canCopy
+        ? last.subjects.map(s => ({ name: s.name, score: '' }))
+        : [{ name: '', score: '' }];
+      semesters.push({ id: Date.now(), name: `Semester ${next}`, subjects });
+      saveData();
+      renderSemesters();
+      showToast(canCopy ? `Semester ${next} ditambah & mapel disalin.` : `Semester ${next} ditambah.`);
+    }
+
+    function removeSemester(sIdx) {
+      if (semesters.length <= 1) {
+        showToast('Minimal harus ada 1 semester.');
+        return;
+      }
+      const name = semesters[sIdx].name || `Semester ${sIdx + 1}`;
+      if (!confirm(`Hapus "${name}" beserta semua nilainya?`)) return;
+      semesters.splice(sIdx, 1);
+      saveData();
+      renderSemesters();
+      showToast('Semester dihapus.');
+    }
+
+    function resetToDefault() {
+      if (!confirm('Reset semua data nilai menjadi kosong? Tindakan ini tidak bisa dibatalkan.')) return;
+      semesters = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      saveData();
+      renderSemesters();
+      showToast('Data dikosongkan.');
+    }
+
+    function updateKkm(value) {
+      config.kkm = clampKkm(value);
+      saveData();
+      saveConfig();
+      renderSemesters();
+    }
+
+    function syncKkmInput() {
+      const el = document.getElementById('kkm-input');
+      if (el && document.activeElement !== el) el.value = config.kkm;
+    }
+
+    function todayStamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+    }
+
+    function exportViewPNG(viewId, filename) {
+      const el = document.getElementById(viewId);
+      if (!el) return;
+      if (typeof html2canvas === 'undefined') {
+        showToast('Modul gambar belum termuat. Periksa koneksi lalu coba lagi.');
+        return;
+      }
+      showToast('Menyiapkan gambar PNG...');
+      html2canvas(el, {
+        backgroundColor: '#C2DCF8',
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        onclone: (doc) => {
+          doc.querySelectorAll('.no-export').forEach(n => n.remove());
+        }
+      }).then(canvas => {
+        canvas.toBlob(blob => {
+          if (!blob) {
+            showToast('Gagal membuat PNG.');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${filename}-${todayStamp()}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Gambar PNG diunduh.');
+        }, 'image/png');
+      }).catch(() => {
+        showToast('Gagal membuat PNG.');
+      });
+    }
+
+    function clearScrambles() {
+      scrambleTimers.forEach(t => clearInterval(t));
+      scrambleTimers.forEach(t => clearTimeout(t));
+      scrambleTimers = [];
+    }
+
+    function scrambleText(el, target, delay = 0, duration = 680) {
+      if (!el) return;
+      el.classList.remove('pop-lock');
+      const pool = '0123456789';
+      const step = 34;
+      const total = Math.max(8, Math.floor(duration / step));
+      let tick = 0;
+
+      const t0 = setTimeout(() => {
+        const iv = setInterval(() => {
+          tick++;
+          const locked = Math.floor((tick / total) * target.length);
+          let out = '';
+          for (let i = 0; i < target.length; i++) {
+            const c = target[i];
+            out += (i < locked || !/[0-9]/.test(c))
+              ? c
+              : pool[Math.floor(Math.random() * pool.length)];
+          }
+          el.textContent = out;
+          if (tick >= total) {
+            clearInterval(iv);
+            el.textContent = target;
+            void el.offsetWidth;
+            el.classList.add('pop-lock');
+          }
+        }, step);
+        scrambleTimers.push(iv);
+      }, delay);
+      scrambleTimers.push(t0);
+    }
+
+    function runAnalysisScramble(stats) {
+      clearScrambles();
+      const rs = stats.ratePerSem >= 0 ? '+' : '';
+      const ms = stats.momentum >= 0 ? '+' : '';
+      const grandText = stats.filledRows ? stats.grandAvg.toFixed(2) : '—';
+      const bestText = stats.subjectStats.length ? fmtNum(stats.best.avg, 1) : '—';
+      const worstText = stats.subjectStats.length ? fmtNum(stats.worst.avg, 1) : '—';
+      scrambleText(document.getElementById('report-grand-avg'), grandText, 40, 780);
+      scrambleText(document.getElementById('report-rate'), `${rs}${stats.ratePerSem.toFixed(2)}/sem`, 150, 560);
+      scrambleText(document.getElementById('stat-consistency'), `${stats.consistency.toFixed(1)}%`, 220, 560);
+      scrambleText(document.getElementById('stat-momentum'), `${ms}${stats.momentum.toFixed(2)}`, 300, 560);
+      scrambleText(document.getElementById('stat-best-score'), bestText, 370, 520);
+      scrambleText(document.getElementById('stat-worst-score'), worstText, 440, 520);
+    }
+
+    function syncHeaderAndTables(stats) {
+      const hasData = stats.filledRows > 0;
+      const grandText = hasData ? stats.grandAvg.toFixed(2) : '—';
+      const bestScoreText = stats.subjectStats.length ? fmtNum(stats.best.avg, 1) : '—';
+      const worstScoreText = stats.subjectStats.length ? fmtNum(stats.worst.avg, 1) : '—';
+
+      document.getElementById('header-grand-avg').textContent = grandText;
+      document.getElementById('hdr-sem-count').textContent = stats.semCount;
+      document.getElementById('hdr-mapel-count').textContent = stats.filledRows;
+
+      const rs = stats.ratePerSem >= 0 ? '+' : '';
+      const ms = stats.momentum >= 0 ? '+' : '';
+      document.getElementById('report-grand-avg').textContent = grandText;
+      document.getElementById('report-rate').textContent = `${rs}${stats.ratePerSem.toFixed(2)}/sem`;
+      document.getElementById('report-subtitle').textContent = `${stats.semCount} semester · ${stats.filledRows}/${stats.totalRows} nilai terisi · KKM ${fmtNum(stats.kkm, 1)}`;
+
+      document.getElementById('stat-consistency').textContent = `${stats.consistency.toFixed(1)}%`;
+      document.getElementById('stat-momentum').textContent = `${ms}${stats.momentum.toFixed(2)}`;
+      document.getElementById('stat-best-score').textContent = bestScoreText;
+      document.getElementById('stat-best-name').textContent = stats.best.name;
+      document.getElementById('stat-worst-score').textContent = worstScoreText;
+      document.getElementById('stat-worst-name').textContent = stats.worst.name;
+
+      // Summary tables
+      document.getElementById('summary-sem-table').innerHTML = semesters.map((sem, i) => {
+        const avg = stats.semAverages[i];
+        return `
+        <tr class="border-b border-dashed border-[#2A2520]/25">
+          <td class="py-2 pr-2 font-medium">${escapeHtml(sem.name)}</td>
+          <td class="py-2 px-2 text-center">${sem.subjects.length}</td>
+          <td class="py-2 pl-2 text-right font-chunky font-bold">${avg === null ? '—' : avg.toFixed(2)}</td>
+        </tr>
+      `;
+      }).join('');
+      document.getElementById('summary-total-mapel').textContent = stats.totalRows;
+      document.getElementById('summary-grand-cell').textContent = grandText;
+
+      document.getElementById('summary-mapel-table').innerHTML = stats.subjectStats.length
+        ? stats.subjectStats.map(s => `
+            <tr class="border-b border-dashed border-[#2A2520]/20">
+              <td class="py-1.5 pr-2">${escapeHtml(s.name)}</td>
+              <td class="py-1.5 pl-2 text-right font-chunky font-bold">${s.avg.toFixed(1)}</td>
+              <td class="py-1.5 pl-2 text-right">
+                <span class="text-xs font-chunky font-bold px-2 py-0.5 rounded-full border-2 border-[#2A2520] ${s.avg >= stats.kkm ? 'bg-[#C4DD88]' : 'bg-[#F2B5A7]'}">${s.avg >= stats.kkm ? 'Tuntas' : 'Belum'}</span>
+              </td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="3" class="py-3 text-center text-sm text-[#2A2520]/55 italic">Belum ada nilai yang diisi.</td></tr>`;
+
+      // Insights
+      const notes = [];
+      if (stats.validSemCount > 1) {
+        notes.push({
+          title: stats.momentum > 0 ? 'Tren Nilai Naik' : (stats.momentum < 0 ? 'Tren Nilai Turun' : 'Tren Nilai Datar'),
+          desc: stats.momentum > 0
+            ? `Semester berisi nilai terakhir lebih tinggi ${stats.momentum.toFixed(2)} poin dibanding semester berisi nilai pertama.`
+            : (stats.momentum < 0
+                ? `Semester berisi nilai terakhir turun ${Math.abs(stats.momentum).toFixed(2)} poin dibanding semester berisi nilai pertama.`
+                : 'Rata-rata semester terakhir sama dengan semester pertama.'),
+          bg: stats.momentum >= 0 ? '#C4DD88' : '#F2B5A7'
+        });
+      }
+      if (hasData) {
+        const pct = Math.round((stats.tuntas / stats.filledRows) * 100);
+        notes.push({
+          title: `Tuntas KKM ${fmtNum(stats.kkm, 1)}`,
+          desc: `${stats.tuntas} dari ${stats.filledRows} nilai memenuhi KKM (${pct}%).`,
+          bg: '#F6D86E'
+        });
+        notes.push({
+          title: `Konsistensi ${stats.consistency.toFixed(1)}%`,
+          desc: 'Dihitung dari simpangan baku antar rata-rata semester yang sudah terisi.',
+          bg: '#98B9EA'
+        });
+        notes.push({
+          title: `Tertinggi: ${stats.best.name}`,
+          desc: `Rata-rata lintas semester sebesar ${fmtNum(stats.best.avg, 1)}.`,
+          bg: '#C9C3E8'
+        });
+        notes.push({
+          title: `Terendah: ${stats.worst.name}`,
+          desc: `Rata-rata ${fmtNum(stats.worst.avg, 1)} (selisih ${fmtNum(stats.best.avg - stats.worst.avg, 1)} dari mapel tertinggi).`,
+          bg: '#F6D86E'
+        });
+      }
+      if (!notes.length) {
+        notes.push({
+          title: 'Belum ada nilai',
+          desc: 'Isi nilai mapel di tab Input untuk melihat analisis.',
+          bg: '#C9C3E8'
+        });
+      }
+
+      document.getElementById('insight-count').textContent = `${notes.length} catatan`;
+      document.getElementById('insights-container').innerHTML = notes.map((n, i) => `
+        <div class="paper-sheet p-3.5 flex items-start gap-3 note-slide" style="animation-delay: ${i * 80}ms;">
+          <div class="w-8 h-8 rounded-lg border-2 border-[#2A2520] font-chunky font-bold flex items-center justify-center shrink-0 shadow-[1.5px_2px_0_#2A2520]" style="background:${n.bg};">
+            ${i + 1}
+          </div>
+          <div>
+            <div class="font-chunky font-bold text-base leading-tight">${escapeHtml(n.title)}</div>
+            <div class="text-sm text-[#2A2520]/85 leading-snug mt-0.5">${escapeHtml(n.desc)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCharts(stats) {
+      const tCtx = document.getElementById('trendChart').getContext('2d');
+      const labels = semesters.map((_, i) => `S${i + 1}`);
+      const pts = stats.semAverages.map(v => v === null ? null : parseFloat(v.toFixed(2)));
+      const validPts = pts.filter(v => v !== null);
+      const minPt = validPts.length ? Math.min(...validPts) : 0;
+      const maxPt = validPts.length ? Math.max(...validPts) : 100;
+
+      if (trendChartInstance) trendChartInstance.destroy();
+      trendChartInstance = new Chart(tCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            data: pts,
+            borderColor: '#2A2520',
+            backgroundColor: 'rgba(152, 185, 234, 0.42)',
+            borderWidth: 3,
+            tension: 0.32,
+            fill: true,
+            pointBackgroundColor: '#F6D86E',
+            pointBorderColor: '#2A2520',
+            pointBorderWidth: 2.5,
+            pointRadius: 6,
+            pointHoverRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#F7F0DC',
+              titleColor: '#2A2520',
+              bodyColor: '#2A2520',
+              borderColor: '#2A2520',
+              borderWidth: 2,
+              titleFont: { family: 'Fredoka' },
+              bodyFont: { family: 'Patrick Hand', size: 15 }
+            }
+          },
+          scales: {
+            y: {
+              suggestedMin: Math.max(0, Math.min(60, Math.floor(minPt - 4))),
+              suggestedMax: Math.min(100, Math.ceil(maxPt + 4)),
+              grid: { color: 'rgba(42,37,32,0.14)' },
+              ticks: { color: '#2A2520', font: { family: 'Fredoka', size: 12 } }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: '#2A2520', font: { family: 'Fredoka', size: 13, weight: 'bold' } }
+            }
+          }
+        }
+      });
+
+      const rCtx = document.getElementById('radarChart').getContext('2d');
+      const radarCanvas = document.getElementById('radarChart');
+      const top = stats.subjectStats.slice(0, 8);
+      if (radarChartInstance) {
+        radarChartInstance.destroy();
+        radarChartInstance = null;
+      }
+      if (!top.length) {
+        rCtx.clearRect(0, 0, radarCanvas.width, radarCanvas.height);
+        return;
+      }
+      radarChartInstance = new Chart(rCtx, {
+        type: 'radar',
+        data: {
+          labels: top.map(s => s.name),
+          datasets: [{
+            data: top.map(s => parseFloat(s.avg.toFixed(1))),
+            fill: true,
+            backgroundColor: 'rgba(196, 221, 136, 0.48)',
+            borderColor: '#2A2520',
+            borderWidth: 2.5,
+            pointBackgroundColor: '#C9C3E8',
+            pointBorderColor: '#2A2520',
+            pointBorderWidth: 2,
+            pointRadius: 4.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#F7F0DC',
+              titleColor: '#2A2520',
+              bodyColor: '#2A2520',
+              borderColor: '#2A2520',
+              borderWidth: 2,
+              titleFont: { family: 'Fredoka' },
+              bodyFont: { family: 'Patrick Hand', size: 14 }
+            }
+          },
+          scales: {
+            r: {
+              suggestedMin: 65,
+              suggestedMax: 100,
+              angleLines: { color: 'rgba(42,37,32,0.18)' },
+              grid: { color: 'rgba(42,37,32,0.18)' },
+              pointLabels: { color: '#2A2520', font: { family: 'Fredoka', size: 11.5, weight: 'bold' } },
+              ticks: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      const views = {
+        input: document.getElementById('view-input'),
+        analysis: document.getElementById('view-analysis'),
+        summary: document.getElementById('view-summary')
+      };
+
+      document.querySelectorAll('.scrap-tab').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      Object.values(views).forEach(v => v.classList.add('hidden'));
+      clearScrambles();
+
+      const target = views[tab];
+      target.classList.remove('hidden', 'paper-flip');
+      void target.offsetWidth;
+      target.classList.add('paper-flip');
+
+      const stats = calculateStats();
+      syncHeaderAndTables(stats);
+
+      if (tab === 'analysis') {
+        renderCharts(stats);
+        runAnalysisScramble(stats);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function copySummary() {
+      const stats = calculateStats();
+      const lines = [
+        'Ringkasan Nilai Raport (SakuNilai)',
+        `Grand Average: ${stats.grandAvg.toFixed(2)}`,
+        `Jumlah Semester: ${stats.semCount}`,
+        `Konsistensi: ${stats.consistency.toFixed(1)}%`,
+        `Selisih Tren: ${stats.momentum >= 0 ? '+' : ''}${stats.momentum.toFixed(2)}`,
+        `Mapel Tertinggi: ${stats.best.name} (${fmtNum(stats.best.avg, 1)})`,
+        `Mapel Terendah: ${stats.worst.name} (${fmtNum(stats.worst.avg, 1)})`,
+        '',
+        ...semesters.map((s, i) => `- ${s.name}: ${(stats.semAverages[i] || 0).toFixed(2)}`)
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = lines;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Ringkasan disalin.');
+      } catch (e) {
+        showToast('Gagal menyalin.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadConfig();
+      loadData();
+      syncKkmInput();
+      renderSemesters();
+
+      // Enter memindah fokus ke kolom berikutnya (mempermudah input banyak nilai)
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const t = e.target;
+        if (!t || !t.matches || !t.matches('#semesters-container input')) return;
+        e.preventDefault();
+        const inputs = Array.from(document.querySelectorAll('#semesters-container input'));
+        const idx = inputs.indexOf(t);
+        if (idx >= 0 && idx < inputs.length - 1) inputs[idx + 1].focus();
+      });
+    });
+  </script>
+</body>
+</html>
